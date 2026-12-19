@@ -12,6 +12,8 @@ I built a FastAPI service that sits between a plain-text support application and
 4. Reject malformed, empty, or oversized output. Apply the instruction policy again and redact supported PII in allowed output.
 5. Return the decision and detection counts. The public response for a policy block omits the matched text and generated output.
 
+When configured, bearer authentication runs before body reads. A streaming read deadline bounds upload handling, and a separate generation deadline cancels cooperative async adapters. Each process rejects new generation requests immediately when its provider slots are full.
+
 ## Decisions to explain
 
 | Decision | What I would discuss |

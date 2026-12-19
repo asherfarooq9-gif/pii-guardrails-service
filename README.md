@@ -48,7 +48,18 @@ The same fixture sent to `POST /v1/redact` returns the sanitized input and the d
 | `POST /v1/redact` | Redacted text and detection counts |
 | `POST /v1/generate` | Allowed output or a blocked decision with rule IDs and a stage |
 
-The POST endpoints accept a JSON object containing only a `text` field. They cap the request body at 96 KiB and text at 6,000 characters. A policy block returns HTTP 200 with `decision: "blocked"` and omits generated text. Oversized bodies return 413, invalid inputs return 422, and provider exceptions return 502 with a generic message. POST responses carry `Cache-Control: no-store`.
+The POST endpoints require a JSON media type and a JSON object containing only a `text` field. They cap the request body at 96 KiB, body reads at 10 seconds, and text at 6,000 characters. A policy block returns HTTP 200 with `decision: "blocked"` and omits generated text. POST responses carry `Cache-Control: no-store`.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 401 | Missing or invalid bearer token when authentication is configured |
+| 408 | Request body read deadline exceeded |
+| 413 | Request body exceeded the byte limit |
+| 415 | Missing or unsupported JSON media type |
+| 422 | Invalid JSON input |
+| 502 | Generator failed |
+| 503 | All provider slots are in use. The response carries `Retry-After: 1`. |
+| 504 | Provider reported a timeout or the async generator exceeded its deadline |
 
 ## Detection scope
 
@@ -57,7 +68,15 @@ The POST endpoints accept a JSON object containing only a `text` field. They cap
 - Instruction policy checks normalized text for a small set of rule families covering instruction overrides, requests for protected prompts, and requests to disable controls. Discussion or quotation can produce false positives. Heuristics can miss paraphrases and other variants.
 - Unrecognized identifiers, names, street addresses, locale-specific formats, and obfuscated identifiers can pass through. Redaction here cannot establish that a document is anonymous. The demo handles plain text and emits no prompt or response logs.
 
-Use synthetic data for the demo. A deployment handling real data needs a separate access-control and retention policy, representative evaluation, bounded provider timeouts, and controls outside prompt text. A backend can be plugged in via `create_app(generate=...)`, where the injected callable accepts sanitized text and returns a string. Treat generated content as data and keep tool permissions and write authorization outside the model.
+## Deployment and adapters
+
+The local demo accepts unauthenticated requests. Set `PII_GUARDRAILS_BEARER_TOKEN` from a secret store to require a shared bearer credential on POST requests. Configure a randomly generated URL-safe value of at least 32 characters and pass it in the `Authorization` header. `/healthz` is an unauthenticated process-liveness check. Use TLS and enforce per-identity authentication, body buffering limits, request concurrency, and rate limits at the ingress. Configure the ingress and provider to avoid logging request bodies and authorization headers.
+
+The app admits up to eight simultaneous provider calls per process by default. Configure this with `create_app(max_inflight=...)`. Saturation rejects generation immediately. The redaction endpoint and input-block decisions remain available while generation is saturated. Apply any deployment-wide limits separately across workers and replicas.
+
+Integrate a backend with `create_app(async_generate=..., bearer_token=...)`. The async callable accepts sanitized text and returns a string. The default 10-second provider deadline relies on the adapter to cooperate with cancellation. Configure transport connect and read deadlines in the adapter as well. Synchronous `create_app(generate=...)` adapters execute in worker threads, retain their slots until they finish, and must configure their own transport deadlines. `provider_timeout` applies to the async adapter.
+
+Before processing real data, establish retention rules, evaluate the redaction policy against representative labeled data, and keep tool permissions and write authorization outside the model. Treat generated content as data.
 
 ## Verify
 

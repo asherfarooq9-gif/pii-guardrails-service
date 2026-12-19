@@ -11,8 +11,8 @@ Command `uv sync --locked`.
 Exit status `0`.
 
 ```text
-Resolved 32 packages in 1ms
-Checked 30 packages in 0.39ms
+Resolved 32 packages in 4ms
+Checked 30 packages in 0.59ms
 ```
 
 ## Tests
@@ -22,8 +22,8 @@ Command `uv run --locked pytest -q`.
 Exit status `0`.
 
 ```text
-.................                                                        [100%]
-17 passed in 0.66s
+.......................                                                  [100%]
+23 passed in 1.12s
 ```
 
 ## Lint
@@ -43,12 +43,12 @@ Command `uv run --locked ruff format --check .`.
 Exit status `0`.
 
 ```text
-9 files already formatted
+10 files already formatted
 ```
 
 ## Static security scan
 
-Command `uv run --locked bandit -r src`.
+Command `uv run --locked bandit -r src -c pyproject.toml`.
 
 Exit status `0`.
 
@@ -57,14 +57,15 @@ Exit status `0`.
 [main]	INFO	profile exclude tests: None
 [main]	INFO	cli include tests: None
 [main]	INFO	cli exclude tests: None
+[main]	INFO	using config: pyproject.toml
 [main]	INFO	running on Python 3.12.14
-Run started:2026-12-19 09:22:15.276220+00:00
+Run started:2026-12-19 19:42:37.346594+00:00
 
 Test results:
 	No issues identified.
 
 Code scanned:
-	Total lines of code: 222
+	Total lines of code: 354
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
 
